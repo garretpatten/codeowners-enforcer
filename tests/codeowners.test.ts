@@ -4,7 +4,6 @@ import {
   shouldSkipForInputSize,
 } from '../src/action';
 import {
-  clearPatternMatcherCache,
   fileHasOwner,
   listChangedFilesWithoutOwnership,
   parseCodeownersFile,
@@ -29,10 +28,6 @@ describe('input size guard', () => {
 });
 
 describe('codeowners (unit)', () => {
-  afterEach(() => {
-    clearPatternMatcherCache();
-  });
-
   describe('patternMatchesPath', () => {
     it('treats a leading slash as repo-root-only (GitHub / gitignore semantics)', () => {
       expect(patternMatchesPath('docs/foo.md', '/docs/')).toBe(true);
@@ -47,6 +42,33 @@ describe('codeowners (unit)', () => {
     it('matches extension globs like GitHub examples', () => {
       expect(patternMatchesPath('src/foo.js', '*.js')).toBe(true);
       expect(patternMatchesPath('foo.js', '*.js')).toBe(true);
+    });
+
+    it.each([
+      // `**` globstars (gitignore semantics): `x/**` is root-anchored and
+      // matches everything inside x/ but not x itself; `**/x` matches x at any
+      // depth including the root.
+      { pattern: 'docs/**', path: 'docs/a/b.md', expected: true },
+      { pattern: 'docs/**', path: 'src/docs/a.md', expected: false },
+      { pattern: '**/logs', path: 'a/b/logs', expected: true },
+      { pattern: '**/logs', path: 'logs', expected: true },
+      { pattern: 'logs/**', path: 'logs/a/b.txt', expected: true },
+      { pattern: 'logs/**', path: 'logs', expected: false },
+      // Character classes.
+      { pattern: 'docs/[a-c].md', path: 'docs/a.md', expected: true },
+      { pattern: 'docs/[a-c].md', path: 'docs/d.md', expected: false },
+      // Case sensitivity: the ignore package defaults to case-insensitive
+      // matching. GitHub CODEOWNERS follows git's case-sensitive semantics,
+      // so this pins the action's current (undocumented) contract.
+      { pattern: 'docs/', path: 'Docs/a.md', expected: true },
+      { pattern: '*.JS', path: 'a.js', expected: true },
+      // `!` negation: GitHub does not document negation for CODEOWNERS.
+      // Through the ignore package's `ignores()`, a lone negation pattern
+      // matches no path at all, so a stray `!tmp/ @team` rule is inert.
+      { pattern: '!tmp/', path: 'tmp/foo.js', expected: false },
+      { pattern: '!tmp/', path: 'src/a.js', expected: false },
+    ])('pins `$pattern` against `$path`', ({ pattern, path, expected }) => {
+      expect(patternMatchesPath(path, pattern)).toBe(expected);
     });
   });
 
@@ -74,6 +96,16 @@ file3.js @team3
       expect(fileHasOwner('file1.js', rules)).toBe(true);
       expect(fileHasOwner('file2.js', rules)).toBe(false);
       expect(fileHasOwner('file3.js', rules)).toBe(true);
+    });
+
+    it('strips CRLF line endings when parsing a CODEOWNERS fixture', () => {
+      const rules = parseCodeownersFile(
+        'file1.js @team1\r\n# comment\r\nfile2.js @team2\r\n',
+      );
+      expect(rules).toEqual([
+        { pattern: 'file1.js', owners: ['@team1'] },
+        { pattern: 'file2.js', owners: ['@team2'] },
+      ]);
     });
   });
 
@@ -123,6 +155,26 @@ file3.js @team3
         'a b',
         '@x',
       ]);
+    });
+
+    it('treats an escaped space directly before an owner as the separator', () => {
+      // `a\ @owner` has no unescaped space, so the escaped space ends the path
+      // token: the pattern loses the trailing space and the owner follows.
+      expect(parseCodeownersRuleLine('a\\ @owner')).toEqual({
+        pattern: 'a',
+        owners: ['@owner'],
+      });
+    });
+
+    it('parses an ownerless path made entirely of escaped spaces', () => {
+      expect(parseCodeownersRuleLine('path\\ with\\ spaces.txt')).toEqual({
+        pattern: 'path with spaces.txt',
+        owners: [],
+      });
+    });
+
+    it('returns an empty rule for an empty line', () => {
+      expect(parseCodeownersRuleLine('')).toEqual({ pattern: '', owners: [] });
     });
   });
 
@@ -226,6 +278,9 @@ file3.js @team3
     });
 
     it('never merges paths into one entry for extension-less names other than LICENSE', () => {
+      // Mock warning so the extension-less paths do not leak real
+      // `::warning::` annotations into CI logs, like the sibling tests.
+      const warnSpy = vi.spyOn(core, 'warning').mockImplementation(() => {});
       expect(
         parseFileListInput('Makefile Dockerfile docs/readme.md').length,
       ).toBe(3);
@@ -233,6 +288,7 @@ file3.js @team3
         'LICENSE',
         'foo.js',
       ]);
+      warnSpy.mockRestore();
     });
   });
 });
