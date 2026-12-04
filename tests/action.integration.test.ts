@@ -12,7 +12,6 @@ vi.mock('fs', async (importOriginal) => {
 import * as core from '@actions/core';
 import * as fs from 'fs';
 import { verifyCodeowners } from '../src/action';
-import { clearPatternMatcherCache } from '../src/codeowners';
 
 const readFileSyncMock = fs.readFileSync as MockedFunction<
   typeof fs.readFileSync
@@ -20,10 +19,6 @@ const readFileSyncMock = fs.readFileSync as MockedFunction<
 const existsSyncMock = fs.existsSync as MockedFunction<typeof fs.existsSync>;
 
 describe('verifyCodeowners (integration)', () => {
-  afterEach(() => {
-    clearPatternMatcherCache();
-  });
-
   beforeEach(() => {
     existsSyncMock.mockImplementation(
       (p) => String(p) === '.github/CODEOWNERS',
@@ -235,6 +230,86 @@ describe('verifyCodeowners (integration)', () => {
       }
       if (filepath === '.github/.codeownersignore') {
         return 'file5.js\n';
+      }
+      return '';
+    });
+
+    verifyCodeowners();
+
+    expect(core.setFailed).not.toHaveBeenCalled();
+    expect(core.setOutput).toHaveBeenCalledWith('unownedFiles', '');
+    expect(core.setOutput).toHaveBeenCalledWith('errorMessage', '');
+  });
+
+  it('fails cleanly when .codeownersignore cannot be read', () => {
+    existsSyncMock.mockImplementation(
+      (p) =>
+        String(p) === '.github/CODEOWNERS' ||
+        String(p) === '.github/.codeownersignore',
+    );
+
+    readFileSyncMock.mockImplementation((filepath) => {
+      if (filepath === '.github/CODEOWNERS') {
+        return '* @team\n';
+      }
+      if (filepath === '.github/.codeownersignore') {
+        throw new Error('EACCES: permission denied');
+      }
+      return '';
+    });
+
+    verifyCodeowners();
+
+    expect(core.setFailed).toHaveBeenCalledWith(
+      expect.stringContaining('EACCES: permission denied'),
+    );
+    expect(core.setOutput).toHaveBeenCalledWith(
+      'errorMessage',
+      expect.stringContaining('EACCES: permission denied'),
+    );
+  });
+
+  it('passes when a renamed file appears in both changedFiles and deletedFiles', () => {
+    vi.spyOn(core, 'getInput').mockImplementation((name: string) => {
+      if (name === 'changedFiles') {
+        return 'old.js new.js';
+      }
+      if (name === 'deletedFiles') {
+        return 'old.js';
+      }
+      return '';
+    });
+
+    readFileSyncMock.mockImplementation((filepath) => {
+      if (filepath === '.github/CODEOWNERS') {
+        return 'new.js @team\n';
+      }
+      return '';
+    });
+
+    verifyCodeowners();
+
+    // old.js has no owner but was deleted by the rename, so it is exempt.
+    expect(core.setFailed).not.toHaveBeenCalled();
+    expect(core.setOutput).toHaveBeenCalledWith('unownedFiles', '');
+  });
+
+  it('passes on a deletion-only pull request with no changed files', () => {
+    vi.spyOn(core, 'getInput').mockImplementation((name: string) => {
+      if (name === 'changedFiles') {
+        return '';
+      }
+      if (name === 'deletedFiles') {
+        return 'gone.js';
+      }
+      return '';
+    });
+
+    // An empty CODEOWNERS would fail any leaked changed path, so passing here
+    // proves the empty changedFiles list alone drives the result.
+    readFileSyncMock.mockImplementation((filepath) => {
+      if (filepath === '.github/CODEOWNERS') {
+        return '';
       }
       return '';
     });

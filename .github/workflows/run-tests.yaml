@@ -1,6 +1,10 @@
 name: 'Test Runner'
 
-on: pull_request
+on:
+  pull_request:
+  push:
+    branches: [master]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -18,4 +22,15 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version: '24'
-      - run: npm ci && npm test
+          cache: npm
+      - name: Install Dependencies
+        run: npm ci
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Test
+        # Runs with coverage so the configured thresholds are enforced in CI.
+        run: npm run test:coverage
+      - name: Verify Dist Bundle Freshness
+        # The action runs the committed dist/index.js; fail when a src/ change
+        # was pushed without rebuilding the bundle.
+        run: npm run build && git diff --exit-code dist/
