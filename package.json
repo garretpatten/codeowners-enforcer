@@ -52,6 +52,7 @@
     "undici": "^6.29.1",
     "js-yaml": {
       "argparse": "^2.0.0"
-    }
+    },
+    "cross-spawn": "7.1.2"
   }
 }
