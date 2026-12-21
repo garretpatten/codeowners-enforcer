@@ -14,10 +14,10 @@
   "main": "dist/index.js",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/garretpatten/codeowners-enforcer.git"
+    "url": "git+https://github.com/excubatio/codeowners-enforcer.git"
   },
   "license": "MIT",
-  "homepage": "https://github.com/garretpatten/codeowners-enforcer#readme",
+  "homepage": "https://github.com/excubatio/codeowners-enforcer#readme",
   "scripts": {
     "build": "ncc build src/action.ts --minify",
     "typecheck": "tsc --noEmit",

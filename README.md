@@ -11,13 +11,13 @@
 
 <br/>
 
-[![GitHub Actions](https://img.shields.io/badge/GitHub-Action-2088FF?style=flat-square&logo=githubactions&logoColor=white)](https://github.com/garretpatten/codeowners-enforcer)
+[![GitHub Actions](https://img.shields.io/badge/GitHub-Action-2088FF?style=flat-square&logo=githubactions&logoColor=white)](https://github.com/excubatio/codeowners-enforcer)
 [![GitHub Marketplace](https://img.shields.io/badge/Marketplace-Codeowners_Enforcer-6f42c1?style=flat-square&logo=github)](https://github.com/marketplace/actions/codeowners-enforcer)
 [![code style: prettier](https://img.shields.io/badge/code_style-prettier-ff69b4.svg?style=flat-square)](https://github.com/prettier/prettier)
-[![Issues](https://img.shields.io/github/issues/garretpatten/codeowners-enforcer?style=flat-square)](https://github.com/garretpatten/codeowners-enforcer/issues)
-[![License MIT](https://img.shields.io/github/license/garretpatten/codeowners-enforcer?style=flat-square)](https://github.com/garretpatten/codeowners-enforcer/blob/main/LICENSE)
-[![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/garretpatten/codeowners-enforcer/badge)](https://api.securityscorecards.dev/viewer/?uri=github.com/garretpatten/codeowners-enforcer)
-[![Release](https://img.shields.io/github/v/release/garretpatten/codeowners-enforcer?style=flat-square)](https://github.com/garretpatten/codeowners-enforcer/releases)
+[![Issues](https://img.shields.io/github/issues/excubatio/codeowners-enforcer?style=flat-square)](https://github.com/excubatio/codeowners-enforcer/issues)
+[![License MIT](https://img.shields.io/github/license/excubatio/codeowners-enforcer?style=flat-square)](https://github.com/excubatio/codeowners-enforcer/blob/main/LICENSE)
+[![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/excubatio/codeowners-enforcer/badge)](https://api.securityscorecards.dev/viewer/?uri=github.com/excubatio/codeowners-enforcer)
+[![Release](https://img.shields.io/github/v/release/excubatio/codeowners-enforcer?style=flat-square)](https://github.com/excubatio/codeowners-enforcer/releases)
 
 </div>
 
@@ -86,7 +86,7 @@ jobs:
             git diff --name-only --diff-filter=D HEAD^ HEAD
             echo "CODEOWNERS_DELETED_EOF"
           } >> "$GITHUB_OUTPUT"
-      - uses: garretpatten/codeowners-enforcer@v2
+      - uses: excubatio/codeowners-enforcer@v2
         with:
           changedFiles: ${{ steps.lists.outputs.changed }}
           deletedFiles: ${{ steps.lists.outputs.deleted }}
@@ -138,11 +138,11 @@ Optional. Patterns use the same gitignore-style semantics as CODEOWNERS (via the
 - Check types: `npm run typecheck`
 - Test: `npm test`
 - Bundle for the action: `npm run build` (writes `dist/index.js`)
-- **CI:** Pull requests run [Security Checks](https://github.com/garretpatten/security-checks) (Semgrep, TruffleHog, etc.) and [Quality Checks](https://github.com/garretpatten/quality-checks) (Prettier, Markdownlint, Yamllint) via `.github/workflows/security-checks.yaml` and `.github/workflows/quality-checks.yaml`. Local parity: `.prettierignore` excludes `dist/` and `node_modules/`; run `npm run lint:prettier`, `npm run lint:md`, and `npm run lint:yaml` (requires [`yamllint`](https://github.com/adrienverge/yamllint) on your PATH).
+- **CI:** Pull requests run [Security Checks](https://github.com/excubatio/security-checks) (Semgrep, TruffleHog, etc.) and [Quality Checks](https://github.com/excubatio/quality-checks) (Prettier, Markdownlint, Yamllint) via `.github/workflows/security-checks.yaml` and `.github/workflows/quality-checks.yaml`. Local parity: `.prettierignore` excludes `dist/` and `node_modules/`; run `npm run lint:prettier`, `npm run lint:md`, and `npm run lint:yaml` (requires [`yamllint`](https://github.com/adrienverge/yamllint) on your PATH).
 
 ## Maintainers
 
-[@garretpatten](https://www.github.com/garretpatten)
+[@excubatio](https://www.github.com/excubatio)
 
 _For questions, bug reports, or feature requests, please open an issue on this repository or contact the maintainer directly._
 
